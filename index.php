@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/includes/session.php';
+require __DIR__ . '/includes/media.php';
 $pdo = require __DIR__ . '/includes/database.php';
 
 try {
@@ -13,6 +14,17 @@ try {
     error_log('Image database query failed: ' . $exception->getMessage());
     http_response_code(500);
     exit('Impossible de charger les images.');
+}
+
+foreach ($sliderImages as &$sliderImage) {
+    $sliderImage['image_path'] = publicImageUrl($sliderImage['image_path']);
+}
+unset($sliderImage);
+
+$carImagesByPosition = [];
+foreach ($carImages as $carImage) {
+    $carImage['image_path'] = publicImageUrl($carImage['image_path']);
+    $carImagesByPosition[(int) $carImage['position']] = $carImage;
 }
 
 if (!isset($_SESSION['csrf_token'])) {
@@ -39,24 +51,21 @@ $isAuthenticated = isset($_SESSION['user_id']);
     <meta property="og:url" content="http://www.mariage-en-morgan.fr" />
     <meta property="og:title" content="Mariage en Morgan" />
     <meta property="og:description" content="Offrez-vous un événement d’exception en Morgan." />
-    <meta property="og:image" content="<?= htmlspecialchars($carImages[0]['image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>" />
+    <meta property="og:image" content="<?= htmlspecialchars($carImagesByPosition[1]['image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>" />
     <meta property="fb:app_id" content="00001" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@monCompteTwitter" />
     <meta name="twitter:title" content="Mariage en Morgan" />
     <meta name="twitter:description" content="Offrez-vous un événement d’exception en Morgan." />
-    <meta name="twitter:image" content="<?= htmlspecialchars($carImages[0]['image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>" />
+    <meta name="twitter:image" content="<?= htmlspecialchars($carImagesByPosition[1]['image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>" />
     <meta name="twitter:url" content="http://www.mariage-en-morgan.fr" />
 
     <script src="./conponents/smtp.js" defer></script>
     <script src="./conponents/slider.js" defer></script>
-    <script src="./conponents/pictures.js" defer></script>
     <script src="./conponents/pictureClick.js" defer></script>
-    <script src="./conponents/connect.js" defer></script>
     <script>
-        window.isAuthenticated = <?= $isAuthenticated ? 'true' : 'false' ?>;
         window.siteImages = <?= json_encode(
-                                ['slider' => $sliderImages, 'imagesVoiture' => $carImages],
+                                ['slider' => $sliderImages],
                                 JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
                             ) ?>;
     </script>
@@ -85,7 +94,7 @@ $isAuthenticated = isset($_SESSION['user_id']);
 <body>
     <div class="modale hidden">
         <img class="cross" src="./logos/Cross.png">
-        <img class="photoModal" src="./photos_voiture/acceuil/pic1.jpg">
+        <img class="photoModal" src="<?= htmlspecialchars($carImagesByPosition[1]['image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($carImagesByPosition[1]['alt_text'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
     </div>
     <div class="body">
         <div class="main-container" id="Home">
@@ -93,7 +102,9 @@ $isAuthenticated = isset($_SESSION['user_id']);
 
                 <img src="./logos/arrow_left.png" class="arrow_left arrow" alt="logo arrow left">
                 <img src="./logos/arrow_right.png" class="arrow_right arrow" alt="logo arrow right">
-                <button><img src="./logos/plume.png" class="plume sliderEdit hidden" alt="logo plume"></button>
+                <?php if ($isAuthenticated): ?>
+                    <a href="./slider-edit/index.php" class="plume sliderEdit" aria-label="Modifier le slider"><img src="./logos/plume.png" alt=""></a>
+                <?php endif; ?>
                 <div class="dots">
                 </div>
             </div>
@@ -108,10 +119,12 @@ $isAuthenticated = isset($_SESSION['user_id']);
                         <a class="navlogo" href="#contact"><img title="Contact" class="img" src="./logos/telephone(1).png" alt="logo phone"></a>
                         <a class="navlogo" href="https://www.facebook.com/MORGAN02022020" target="_blank"><img class="logoFacebook" title="Facebook" src="./logos/logo-facebook-noir.png" alt="logo facebook"></a>
                         <a class="navlogo" href="https://www.mariages.net/voiture-mariage/antoine-aubree--e299370" target="_blank"><img class="logoFacebook" src="./logos/logo-website-file-globe-icon-svg-wikimedia-commons-21.png" alt="logo website"></a>
-                        <form class="logoutForm hidden" action="./acces/logout.php" method="post">
+                        <?php if ($isAuthenticated): ?>
+                        <form class="logoutForm" action="./acces/logout.php" method="post">
                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
                             <button class="navlogo logOut" type="submit"><img class="logoLogOut" src="./logos/logout.png" alt="Déconnexion"></button>
                         </form>
+                        <?php endif; ?>
                     </nav>
                 </aside>
                 <div class="main">
@@ -135,20 +148,20 @@ $isAuthenticated = isset($_SESSION['user_id']);
                             </section>
                             <section class="photo">
                                 <div class="unePhoto">
-                                    <img class="photoVoiture photo0" src="" alt="car picture 1">
-                                    <button class="btn0"><img src="./logos/plume.png" class="plume firstEdit0 hidden" alt="logo plume"></button>
+                                    <img class="photoVoiture photo0" src="<?= htmlspecialchars($carImagesByPosition[1]['image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($carImagesByPosition[1]['alt_text'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                    <?php if ($isAuthenticated): ?><a class="plume btn0" href="./admin/edit_car_image.php?position=1" aria-label="Modifier la photo 1"><img src="./logos/plume.png" alt=""></a><?php endif; ?>
                                 </div>
                                 <div class="unePhoto">
-                                    <img class="photoVoiture photo1" src="" alt="car picture 2">
-                                    <button class="btn1"><img src="./logos/plume.png" class="plume firstEdit1 hidden" alt="logo plume"></button>
+                                    <img class="photoVoiture photo1" src="<?= htmlspecialchars($carImagesByPosition[2]['image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($carImagesByPosition[2]['alt_text'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                    <?php if ($isAuthenticated): ?><a class="plume btn1" href="./admin/edit_car_image.php?position=2" aria-label="Modifier la photo 2"><img src="./logos/plume.png" alt=""></a><?php endif; ?>
                                 </div>
                                 <div class="unePhoto">
-                                    <img class="photoVoiture photo2" src="" alt="car picture 3">
-                                    <button class="btn2"><img src="./logos/plume.png" class="plume firstEdit2 hidden" alt="logo plume"></button>
+                                    <img class="photoVoiture photo2" src="<?= htmlspecialchars($carImagesByPosition[3]['image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($carImagesByPosition[3]['alt_text'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                    <?php if ($isAuthenticated): ?><a class="plume btn2" href="./admin/edit_car_image.php?position=3" aria-label="Modifier la photo 3"><img src="./logos/plume.png" alt=""></a><?php endif; ?>
                                 </div>
                                 <div class="unePhoto">
-                                    <img class="photoVoiture photo3" src="" alt="car picture 4">
-                                    <button class="btn3"><img src="./logos/plume.png" class="plume firstEdit3 hidden" alt="logo plume"></button>
+                                    <img class="photoVoiture photo3" src="<?= htmlspecialchars($carImagesByPosition[4]['image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($carImagesByPosition[4]['alt_text'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                    <?php if ($isAuthenticated): ?><a class="plume btn3" href="./admin/edit_car_image.php?position=4" aria-label="Modifier la photo 4"><img src="./logos/plume.png" alt=""></a><?php endif; ?>
                                 </div>
 
                             </section>
@@ -164,51 +177,50 @@ $isAuthenticated = isset($_SESSION['user_id']);
                                     <p>C’est une voiture qui comprend une structure en bois de frêne et des panneaux de carrosserie en alu comportant des châssis en alu ou en acier pour être plus solide La voiture Morgan est fabriquée à la main Morgan Motor Company continue de produire ses véhicules d'exception dans la pure tradition britannique. </p>
                                     <p>Morgan continue de façonner des voitures de sport et de prestige .</p>
                                     <div class="pictureContainer">
-                                        <img src="" class="firstPic photo4" alt="car big picture">
-                                        <button class="btn4"><img src="./logos/plume.png" class="plume firstEdit4 hidden" alt="logo  plume hidden"></button>
-                                        <input type="file" class="uploadFullPic">
+                                        <img src="<?= htmlspecialchars($carImagesByPosition[5]['image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>" class="firstPic photo4" alt="<?= htmlspecialchars($carImagesByPosition[5]['alt_text'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                        <?php if ($isAuthenticated): ?><a class="plume btn4" href="./admin/edit_car_image.php?position=5" aria-label="Modifier la photo 5"><img src="./logos/plume.png" alt=""></a><?php endif; ?>
                                     </div>
                             </section>
                             <section class="photo__photo">
                                 <div class="unePhoto2">
-                                    <img class="photoVoiture2 photo5" src="" alt="car picture 5">
-                                    <button class="btn5"><img src="./logos/plume.png" class="plume firstEdit5 hidden" alt="logo plume"></button>
+                                    <img class="photoVoiture2 photo5" src="<?= htmlspecialchars($carImagesByPosition[6]['image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($carImagesByPosition[6]['alt_text'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                    <?php if ($isAuthenticated): ?><a class="plume btn5" href="./admin/edit_car_image.php?position=6" aria-label="Modifier la photo 6"><img src="./logos/plume.png" alt=""></a><?php endif; ?>
                                 </div>
                                 <div class="unePhoto2">
-                                    <img class="photoVoiture2 photo6" src="" alt="car picture 6">
-                                    <button class="btn6"><img src="./logos/plume.png" class="plume firstEdit6 hidden" alt="logo plume"></button>
+                                    <img class="photoVoiture2 photo6" src="<?= htmlspecialchars($carImagesByPosition[7]['image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($carImagesByPosition[7]['alt_text'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                    <?php if ($isAuthenticated): ?><a class="plume btn6" href="./admin/edit_car_image.php?position=7" aria-label="Modifier la photo 7"><img src="./logos/plume.png" alt=""></a><?php endif; ?>
                                 </div>
                                 <div class="unePhoto2">
-                                    <img class="photoVoiture2 photo7" src="" alt="car picture 7">
-                                    <button class="btn7"><img src="./logos/plume.png" class="plume firstEdit7 hidden" alt="logo plume"></button>
-                                </div>
-                            </section>
-                            <section class="photo__photo">
-                                <div class="unePhoto2">
-                                    <img class="photoVoiture2 photo8" src="" alt="car picture 8">
-                                    <button class="btn8"><img src="./logos/plume.png" class="plume firstEdit8 hidden" alt="logo plume"></button>
-                                </div>
-                                <div class="unePhoto2">
-                                    <img class="photoVoiture2 photo9" src="" alt="car picture 9">
-                                    <button class="btn9"><img src="./logos/plume.png" class="plume firstEdit9 hidden" alt="logo plume"></button>
-                                </div>
-                                <div class="unePhoto2">
-                                    <img class="photoVoiture2 photo10" src="" alt="car picture 10">
-                                    <button class="btn10"><img src="./logos/plume.png" class="plume firstEdit10 hidden" alt="logo plume"></button>
+                                    <img class="photoVoiture2 photo7" src="<?= htmlspecialchars($carImagesByPosition[8]['image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($carImagesByPosition[8]['alt_text'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                    <?php if ($isAuthenticated): ?><a class="plume btn7" href="./admin/edit_car_image.php?position=8" aria-label="Modifier la photo 8"><img src="./logos/plume.png" alt=""></a><?php endif; ?>
                                 </div>
                             </section>
                             <section class="photo__photo">
                                 <div class="unePhoto2">
-                                    <img class="photoVoiture2 photo11" src="" alt="car picture 11">
-                                    <button class="btn11"><img src="./logos/plume.png" class="plume firstEdit11 hidden" alt="logo plume"></button>
+                                    <img class="photoVoiture2 photo8" src="<?= htmlspecialchars($carImagesByPosition[9]['image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($carImagesByPosition[9]['alt_text'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                    <?php if ($isAuthenticated): ?><a class="plume btn8" href="./admin/edit_car_image.php?position=9" aria-label="Modifier la photo 9"><img src="./logos/plume.png" alt=""></a><?php endif; ?>
                                 </div>
                                 <div class="unePhoto2">
-                                    <img class="photoVoiture2 photo12" src="" alt="car picture 12">
-                                    <button class="btn12"><img src="./logos/plume.png" class="plume firstEdit12 hidden" alt="logo plume"></button>
+                                    <img class="photoVoiture2 photo9" src="<?= htmlspecialchars($carImagesByPosition[10]['image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($carImagesByPosition[10]['alt_text'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                    <?php if ($isAuthenticated): ?><a class="plume btn9" href="./admin/edit_car_image.php?position=10" aria-label="Modifier la photo 10"><img src="./logos/plume.png" alt=""></a><?php endif; ?>
                                 </div>
                                 <div class="unePhoto2">
-                                    <img class="photoVoiture2 photo13" src="" alt="car picture 13">
-                                    <button class="btn13"><img src="./logos/plume.png" class="plume firstEdit13 hidden" alt="logo plume"></button>
+                                    <img class="photoVoiture2 photo10" src="<?= htmlspecialchars($carImagesByPosition[11]['image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($carImagesByPosition[11]['alt_text'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                    <?php if ($isAuthenticated): ?><a class="plume btn10" href="./admin/edit_car_image.php?position=11" aria-label="Modifier la photo 11"><img src="./logos/plume.png" alt=""></a><?php endif; ?>
+                                </div>
+                            </section>
+                            <section class="photo__photo">
+                                <div class="unePhoto2">
+                                    <img class="photoVoiture2 photo11" src="<?= htmlspecialchars($carImagesByPosition[12]['image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($carImagesByPosition[12]['alt_text'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                    <?php if ($isAuthenticated): ?><a class="plume btn11" href="./admin/edit_car_image.php?position=12" aria-label="Modifier la photo 12"><img src="./logos/plume.png" alt=""></a><?php endif; ?>
+                                </div>
+                                <div class="unePhoto2">
+                                    <img class="photoVoiture2 photo12" src="<?= htmlspecialchars($carImagesByPosition[13]['image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($carImagesByPosition[13]['alt_text'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                    <?php if ($isAuthenticated): ?><a class="plume btn12" href="./admin/edit_car_image.php?position=13" aria-label="Modifier la photo 13"><img src="./logos/plume.png" alt=""></a><?php endif; ?>
+                                </div>
+                                <div class="unePhoto2">
+                                    <img class="photoVoiture2 photo13" src="<?= htmlspecialchars($carImagesByPosition[14]['image_path'] ?? '', ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($carImagesByPosition[14]['alt_text'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                    <?php if ($isAuthenticated): ?><a class="plume btn13" href="./admin/edit_car_image.php?position=14" aria-label="Modifier la photo 14"><img src="./logos/plume.png" alt=""></a><?php endif; ?>
                                 </div>
                             </section>
                         </div>

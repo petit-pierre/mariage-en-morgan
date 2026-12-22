@@ -1,19 +1,15 @@
-for (i = 0; i < 14; i++) {
-  photo[i] = document.querySelector(".photo" + [i]);
-
-  photo[i].addEventListener("click", (e) => {
-    //console.log(e.target.src);
-    document.querySelector(".body").classList.add("grey");
-    document.querySelector(".modale").classList.remove("hidden");
-    document.querySelector(".photoModal").src = e.target.src;
+document
+  .querySelectorAll(".photoVoiture, .firstPic, .photoVoiture2")
+  .forEach((photo) => {
+    photo.addEventListener("click", (event) => {
+      document.querySelector(".body").classList.add("grey");
+      document.querySelector(".modale").classList.remove("hidden");
+      document.querySelector(".photoModal").src = event.currentTarget.src;
+      document.querySelector(".photoModal").alt = event.currentTarget.alt;
+    });
   });
-}
 
 document.querySelector(".cross").addEventListener("click", () => {
   document.querySelector(".body").classList.remove("grey");
   document.querySelector(".modale").classList.add("hidden");
-});
-
-document.querySelector(".sliderEdit").addEventListener("click", () => {
-  document.location.href = "./slider-edit/index.php";
 });

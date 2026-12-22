@@ -46,6 +46,15 @@
             margin-top: 20px;
             margin-left: auto;
             margin-right: auto;
+            .slideAction{
+                margin: 0;
+            }
+            .iconButton{
+                position: static;
+                padding: 0;
+                border: 0;
+                background: transparent;
+            }
             img{
                 //object-fit: contain;
                 width: 100%;
@@ -107,5 +116,12 @@
                 transition: 1s;
             }
         }
+    }
+    .uploadForm{
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: min(500px, 90%);
+        margin: 12px auto;
     }
 }

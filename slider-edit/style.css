@@ -43,6 +43,15 @@
   margin-left: auto;
   margin-right: auto;
 }
+.sliderEdit .collection .item .slideAction {
+  margin: 0;
+}
+.sliderEdit .collection .item .iconButton {
+  position: static;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
 .sliderEdit .collection .item img {
   width: 100%;
 }
@@ -100,4 +109,12 @@
   height: 37px;
   box-shadow: 2px 6px 2px white;
   transition: 1s;
-}/*# sourceMappingURL=style.css.map */
+}
+.sliderEdit .uploadForm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(500px, 90%);
+  margin: 12px auto;
+}
+/*# sourceMappingURL=style.css.map */

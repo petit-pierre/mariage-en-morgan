@@ -86,7 +86,7 @@
 :root {
   --main-color: rgb(248, 249, 234);
   --main-bg-color: rgb(248, 249, 234);
-  --filter-bg-color: #DEEBFF;
+  --filter-bg-color: #deebff;
 }
 
 .body {
@@ -306,7 +306,10 @@ footer p {
   width: 100%;
 }
 
-h1, h2, h3, H4 {
+h1,
+h2,
+h3,
+H4 {
   text-align: center;
   font-size: 24px;
 }
@@ -552,4 +555,26 @@ input {
   width: 54px;
   box-shadow: 2px 6px 2px white;
   transition: 1s;
+}
+
+.imageEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 640px;
+  margin: 24px auto;
+  padding: 16px;
+}
+
+.imageEditorPreview {
+  max-width: 100%;
+  max-height: 65vh;
+  -o-object-fit: contain;
+     object-fit: contain;
+}
+
+.imageEditor form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }/*# sourceMappingURL=style.css.map */
