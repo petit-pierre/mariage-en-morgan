@@ -469,21 +469,23 @@ input {
   }
 }
 .plume {
-  position: absolute;
-  z-index: 10;
-  filter: invert(1);
-  width: 50px;
-  background-color: rgba(255, 255, 255, 0.534);
-  border-radius: 10px;
-  border: solid 3px black;
-  top: 10px;
-  right: 10px;
-  cursor: pointer;
-}
-.plume:hover {
-  width: 54px;
-  box-shadow: 2px 6px 2px white;
-  transition: 1s;
+  img {
+    position: absolute;
+    z-index: 10;
+    filter: invert(1);
+    width: 50px;
+    background-color: rgba(255, 255, 255, 0.534);
+    border-radius: 10px;
+    border: solid 3px black;
+    top: 10px;
+    right: 10px;
+    cursor: pointer;
+    &:hover {
+      width: 54px;
+      box-shadow: 2px 6px 2px white;
+      transition: 1s;
+    }
+  }
 }
 .imageEditor {
   display: flex;

@@ -538,7 +538,7 @@ input {
   margin-top: 10px;
 }
 
-.plume {
+.plume img {
   position: absolute;
   z-index: 10;
   filter: invert(1);
@@ -550,8 +550,7 @@ input {
   right: 10px;
   cursor: pointer;
 }
-
-.plume:hover {
+.plume img:hover {
   width: 54px;
   box-shadow: 2px 6px 2px white;
   transition: 1s;
