@@ -1,6 +1,6 @@
 const token = window.localStorage.getItem("token");
 if (token === null) {
-  document.location.href = "../index.html";
+  document.location.href = "../index.php";
 }
 
 async function getItems() {

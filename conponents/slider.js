@@ -1,29 +1,13 @@
-async function getItems() {
-  const response = await fetch("https://api.petitpierre.net/api/sliders", {
-    method: "GET",
-  });
+const collection = window.siteImages.slider;
+diplayItems(collection);
 
-  let result = await response.json();
-
-  let collection = [];
-  for (let i = 0; i < result.length; i++) {
-    if (result[i].alt === "slider") {
-      collection.push(result[i]);
-    }
-  }
-  collection.sort(function (a, b) {
-    return a.french_content - b.french_content;
-  });
-  diplayItems(collection);
-}
-getItems();
 function diplayItems(collection) {
   for (let i = 0; i < collection.length; i++) {
     const picture = document.createElement("img");
     picture.classList.add("banner-img");
     picture.classList.add("b" + i);
-    picture.setAttribute("src", collection[i].picture);
-    picture.setAttribute("alt", "Banner picture " + i);
+    picture.setAttribute("src", collection[i].image_path);
+    picture.setAttribute("alt", collection[i].alt_text);
     document.querySelector(".slider").appendChild(picture);
   }
   const slides = collection;

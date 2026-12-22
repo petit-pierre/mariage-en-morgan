@@ -1,46 +1,15 @@
 const token = window.localStorage.getItem("token");
 
 async function getItems() {
-  const response = await fetch("https://api.petitpierre.net/api/sliders", {
-    method: "GET",
-  });
+  const firstCollection = window.siteImages.imagesVoiture;
 
-  let result = await response.json();
-
-  let firstCollection = [];
-  let secondCollection = [];
-  let fullPic = result.find(
-    (obj) =>
-      //obj.picture ===
-      //evt.explicitOriginalTarget.offsetParent.children[0].src
-      obj.alt === "full"
-  );
-
-  for (let i = 0; i < result.length; i++) {
-    if (result[i].alt === "first") {
-      firstCollection.push(result[i]);
-    }
-    if (result[i].alt === "second") {
-      secondCollection.push(result[i]);
+  for (let i = 0; i < firstCollection.length; i++) {
+    const image = document.querySelector(".photo" + i);
+    if (image !== null) {
+      image.setAttribute("src", firstCollection[i].image_path);
+      image.setAttribute("alt", firstCollection[i].alt_text);
     }
   }
-  console.log(firstCollection);
-
-  firstCollection.sort(function (a, b) {
-    return a.french_content - b.french_content;
-  });
-
-  for (let i = 0; i < 14; i++) {
-    document
-      .querySelector(".photo" + i)
-      .setAttribute("src", firstCollection[i].picture);
-  }
-
-  secondCollection.sort(function (a, b) {
-    return a.french_content - b.french_content;
-  });
-  changePic(firstCollection, token);
-  //putFullPic(fullPic);
 }
 getItems();
 

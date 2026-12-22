@@ -22,6 +22,6 @@ async function post() {
   } else {
     window.localStorage.setItem("token", result.token);
     window.localStorage.setItem("userId", result.userId);
-    document.location.href = "../index.html";
+    document.location.href = "../index.php";
   }
 }

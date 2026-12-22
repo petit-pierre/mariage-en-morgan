@@ -10,6 +10,6 @@ if (tokenn !== null) {
 
   document.querySelector(".logOut").addEventListener("click", (evt) => {
     window.localStorage.removeItem("token");
-    document.location.href = "./index.html";
+    document.location.href = "./index.php";
   });
 }
