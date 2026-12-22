@@ -1,3 +1,13 @@
+<?php
+require __DIR__ . '/../includes/session.php';
+
+if (!isset($_SESSION['user_id'])) {
+    header('Location: ../acces/index.php');
+    exit;
+}
+
+header('Cache-Control: no-store, private');
+?>
 <!DOCTYPE html>
 <html lang="fr">
   <head>

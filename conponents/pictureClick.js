@@ -15,5 +15,5 @@ document.querySelector(".cross").addEventListener("click", () => {
 });
 
 document.querySelector(".sliderEdit").addEventListener("click", () => {
-  document.location.href = "./slider-edit/index.html";
+  document.location.href = "./slider-edit/index.php";
 });

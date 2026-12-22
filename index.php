@@ -1,64 +1,8 @@
 <?php
-$dotenvValues = [];
-$dotenvPath = __DIR__ . '/.env';
-
-if (is_file($dotenvPath)) {
-    $dotenvLines = file($dotenvPath, FILE_IGNORE_NEW_LINES);
-    if ($dotenvLines === false) {
-        error_log('Unable to read the .env configuration file.');
-        http_response_code(500);
-        exit('Impossible de lire la configuration de la base de données.');
-    }
-
-    foreach ($dotenvLines as $line) {
-        if (preg_match('/^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/', trim($line), $matches) !== 1) {
-            continue;
-        }
-
-        if (!in_array($matches[1], ['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASSWORD'], true)) {
-            continue;
-        }
-
-        $value = trim($matches[2]);
-        $quote = substr($value, 0, 1);
-        if (strlen($value) >= 2 && ($quote === '"' || $quote === "'") && substr($value, -1) === $quote) {
-            $value = substr($value, 1, -1);
-        } else {
-            $value = preg_replace('/\s+#.*$/', '', $value);
-        }
-
-        $dotenvValues[$matches[1]] = $value;
-    }
-}
-
-$getDatabaseSetting = static function ($name, $default = null) use ($dotenvValues) {
-    $environmentValue = getenv($name);
-    return $environmentValue !== false ? $environmentValue : ($dotenvValues[$name] ?? $default);
-};
-
-$databaseHost = $getDatabaseSetting('DB_HOST', 'localhost');
-$databasePort = $getDatabaseSetting('DB_PORT', '3306');
-$databaseName = $getDatabaseSetting('DB_NAME', 'mari_mmorgane');
-$databaseUser = $getDatabaseSetting('DB_USER');
-$databasePassword = $getDatabaseSetting('DB_PASSWORD');
-
-if ($databaseUser === null || $databasePassword === null) {
-    error_log('Database configuration is missing DB_USER or DB_PASSWORD.');
-    http_response_code(500);
-    exit('La connexion à la base de données n’est pas configurée.');
-}
+require __DIR__ . '/includes/session.php';
+$pdo = require __DIR__ . '/includes/database.php';
 
 try {
-    $pdo = new PDO(
-        "mysql:host={$databaseHost};port={$databasePort};dbname={$databaseName};charset=utf8mb4",
-        $databaseUser,
-        $databasePassword,
-        [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        ]
-    );
-
     $sliderImages = $pdo
         ->query('SELECT id, image_path, alt_text, position FROM slider ORDER BY position')
         ->fetchAll();
@@ -70,6 +14,11 @@ try {
     http_response_code(500);
     exit('Impossible de charger les images.');
 }
+
+if (!isset($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+$isAuthenticated = isset($_SESSION['user_id']);
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -105,6 +54,7 @@ try {
     <script src="./conponents/pictureClick.js" defer></script>
     <script src="./conponents/connect.js" defer></script>
     <script>
+        window.isAuthenticated = <?= $isAuthenticated ? 'true' : 'false' ?>;
         window.siteImages = <?= json_encode(
                                 ['slider' => $sliderImages, 'imagesVoiture' => $carImages],
                                 JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
@@ -158,7 +108,10 @@ try {
                         <a class="navlogo" href="#contact"><img title="Contact" class="img" src="./logos/telephone(1).png" alt="logo phone"></a>
                         <a class="navlogo" href="https://www.facebook.com/MORGAN02022020" target="_blank"><img class="logoFacebook" title="Facebook" src="./logos/logo-facebook-noir.png" alt="logo facebook"></a>
                         <a class="navlogo" href="https://www.mariages.net/voiture-mariage/antoine-aubree--e299370" target="_blank"><img class="logoFacebook" src="./logos/logo-website-file-globe-icon-svg-wikimedia-commons-21.png" alt="logo website"></a>
-                        <button class="navlogo logOut hidden"><img class="logoLogOut" src="./logos/logout.png" alt="logo log out"></button>
+                        <form class="logoutForm hidden" action="./acces/logout.php" method="post">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+                            <button class="navlogo logOut" type="submit"><img class="logoLogOut" src="./logos/logout.png" alt="Déconnexion"></button>
+                        </form>
                     </nav>
                 </aside>
                 <div class="main">

@@ -92,7 +92,7 @@ async function changePic(firstCollection, token) {
       });
 
       let result = await response.json();
-      document.location.href = "./index.html";
+      document.location.href = "./index.php";
     }
   });
 }

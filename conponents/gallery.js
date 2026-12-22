@@ -1,7 +1,4 @@
 const token = window.localStorage.getItem("token");
-if (token === null) {
-  document.location.href = "../index.php";
-}
 
 async function getItems() {
   const response = await fetch("https://api.petitpierre.net/api/sliders", {
@@ -103,7 +100,7 @@ async function getItems() {
     });
 
     let result = await response.json();
-    document.location.href = "./index.html";
+    document.location.href = "./index.php";
   }
 
   async function sendPic(formData, token) {
@@ -158,7 +155,7 @@ async function deletteSlide(slideId, token) {
   );
   let result = await response.json();
 
-  document.location.href = "./index.html";
+  document.location.href = "./index.php";
 }
 
 async function removeSlide(newslideId, token, newslide, refresh) {
@@ -191,7 +188,7 @@ async function sendSlide(newslide, token, refresh) {
   let result = await response.json();
   //console.log(result);
   if (refresh === 1) {
-    document.location.href = "./index.html";
+    document.location.href = "./index.php";
   }
   return result;
 }
