@@ -19,6 +19,7 @@
 .env.production.local
 .env_prod
 .env
+.env.dev
 .env.txt
 
 npm-debug.log*

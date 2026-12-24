@@ -1,80 +1,156 @@
-﻿/* SmtpJS.com - v3.0.0 */
-var Email = {
-  send: function (a) {
-    return new Promise(function (n, e) {
-      (a.nocache = Math.floor(1e6 * Math.random() + 1)), (a.Action = "Send");
-      var t = JSON.stringify(a);
-      Email.ajaxPost("https://smtpjs.com/v3/smtpjs.aspx?", t, function (e) {
-        n(e);
-      });
-    });
-  },
-  ajaxPost: function (e, n, t) {
-    var a = Email.createCORSRequest("POST", e);
-    a.setRequestHeader("Content-type", "application/x-www-form-urlencoded"),
-      (a.onload = function () {
-        var e = a.responseText;
-        null != t && t(e);
-      }),
-      a.send(n);
-  },
-  ajax: function (e, n) {
-    var t = Email.createCORSRequest("GET", e);
-    (t.onload = function () {
-      var e = t.responseText;
-      null != n && n(e);
-    }),
-      t.send();
-  },
-  createCORSRequest: function (e, n) {
-    var t = new XMLHttpRequest();
-    return (
-      "withCredentials" in t
-        ? t.open(e, n, !0)
-        : "undefined" != typeof XDomainRequest
-        ? (t = new XDomainRequest()).open(e, n)
-        : (t = null),
-      t
-    );
-  },
+const contactForm = document.querySelector(".contact form");
+const emailInput = contactForm.querySelector(".email");
+const telephoneInput = contactForm.querySelector(".tel");
+const messageInput = contactForm.querySelector(".message");
+const statusMessage = contactForm.querySelector(".error");
+const submitButton = contactForm.querySelector(".send");
+const fields = {
+  email: emailInput,
+  telephone: telephoneInput,
+  message: messageInput,
 };
+const defaultPlaceholders = new Map(
+  Object.values(fields).map((field) => [field, field.placeholder])
+);
 
-// mon code //
-send = document.querySelector(".send");
-send.addEventListener("click", (e) => {
-  e.preventDefault();
-  let emailRegExp = new RegExp("[a-z0-9._-]+@[a-z0-9._-]+\\.[a-z0-9._-]+");
-  let telRegExp = new RegExp("(0|\\+33|0033)[1-9][0-9]{8}");
-  let email = document.querySelector(".email");
-  let error = document.querySelector(".error");
-  let tel = document.querySelector(".tel");
-  let contenu = document.querySelector(".message");
-  let conteneur = contenu.value;
-  if (emailRegExp.test(email.value) || telRegExp.test(tel.value)) {
-    if (contenu.value.length > 5) {
-      Email.send({
-        SecureToken: "05a438b4-7517-4e7a-b0ed-133a878decca",
-        To: "contact@mariage-en-morgan.fr",
-        From: "contact@mariage-en-morgan.fr",
-        Subject: "Site mariage-en-morgan",
-        Body:
-          "email : " +
-          document.querySelector(".email").value +
-          " tel : " +
-          document.querySelector(".tel").value +
-          " message : " +
-          document.querySelector(".message").value,
-      }).then(
-        (message) =>
-          (error.innerText =
-            "Message envoyé, je vous répondrai bientot. Merci.")
-      );
+function clearFieldError(field) {
+  field.placeholder = defaultPlaceholders.get(field);
+  field.setCustomValidity("");
+  field.removeAttribute("aria-invalid");
+}
+
+function showFieldError(field, message) {
+  field.placeholder = message;
+  field.setCustomValidity(message);
+  field.setAttribute("aria-invalid", "true");
+}
+
+function isValidTelephone(telephone) {
+  const normalizedTelephone = telephone.replace(/[\s().-]+/g, "");
+  return /^(?:0|\+33|0033)[1-9][0-9]{8}$/.test(normalizedTelephone);
+}
+
+Object.values(fields).forEach((field) => {
+  field.addEventListener("input", () => {
+    if (field === emailInput || field === telephoneInput) {
+      clearFieldError(emailInput);
+      clearFieldError(telephoneInput);
     } else {
-      console.log(contenu.value.length);
-      error.innerText = "Votre message doit faire plus de 5 caractères.";
+      clearFieldError(field);
     }
-  } else {
-    error.innerText =
-      "Pour envoyer un message il faut renseigner un e-mail et/ou un numéro de téléphone valide.";
+    statusMessage.textContent = "";
+  });
+});
+
+contactForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  statusMessage.textContent = "";
+  Object.values(fields).forEach(clearFieldError);
+
+  const email = emailInput.value.trim();
+  const telephone = telephoneInput.value.trim();
+  const message = messageInput.value.trim();
+  emailInput.value = email;
+  telephoneInput.value = telephone;
+
+  if (!email && !telephone) {
+    const validationMessage =
+      "Renseignez une adresse e-mail ou un numéro de téléphone.";
+    showFieldError(emailInput, validationMessage);
+    showFieldError(telephoneInput, validationMessage);
+    emailInput.focus();
+    emailInput.reportValidity();
+    return;
+  }
+
+  if (email && !emailInput.checkValidity()) {
+    const validationMessage = "Veuillez saisir une adresse e-mail valide.";
+    showFieldError(emailInput, validationMessage);
+    emailInput.focus();
+    emailInput.reportValidity();
+    return;
+  }
+
+  if (telephone && !isValidTelephone(telephone)) {
+    const validationMessage = "Veuillez saisir un numéro de téléphone valide.";
+    showFieldError(telephoneInput, validationMessage);
+    telephoneInput.focus();
+    telephoneInput.reportValidity();
+    return;
+  }
+
+  if (Array.from(message).length < 10) {
+    const validationMessage =
+      "Le message doit contenir au moins 10 caractères.";
+    showFieldError(messageInput, validationMessage);
+    messageInput.focus();
+    messageInput.reportValidity();
+    return;
+  }
+
+  const originalButtonValue = submitButton.value;
+  submitButton.disabled = true;
+  submitButton.value = "Envoi en cours…";
+
+  try {
+    const response = await fetch("./contact.php", {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ email, telephone, message }),
+    });
+
+    const result = await response.json();
+    if (result && response.ok && result.success === true) {
+      statusMessage.textContent =
+        result.message || "Votre message a été envoyé avec succès.";
+      contactForm.reset();
+      return;
+    }
+
+    const fieldErrors =
+      result &&
+      result.field_errors &&
+      typeof result.field_errors === "object"
+        ? result.field_errors
+        : {};
+    const unmappedErrors = [];
+    let firstInvalidField = null;
+
+    Object.entries(fieldErrors).forEach(([fieldName, errorMessage]) => {
+      const field = fields[fieldName];
+      if (field && typeof errorMessage === "string") {
+        showFieldError(field, errorMessage);
+        firstInvalidField = firstInvalidField || field;
+      } else if (typeof errorMessage === "string") {
+        unmappedErrors.push(errorMessage);
+      }
+    });
+
+    if (firstInvalidField) {
+      firstInvalidField.focus();
+      firstInvalidField.reportValidity();
+    } else {
+      const errors =
+        result && Array.isArray(result.erreurs)
+          ? result.erreurs.filter((error) => typeof error === "string")
+          : [];
+      if (result && typeof result.erreur === "string") {
+        errors.push(result.erreur);
+      }
+      statusMessage.textContent =
+        unmappedErrors.join(" ") ||
+        errors.join(" ") ||
+        "Impossible d’envoyer votre message.";
+    }
+  } catch (error) {
+    console.error("Contact request failed:", error);
+    statusMessage.textContent =
+      "Une erreur est survenue pendant l’envoi. Veuillez réessayer.";
+  } finally {
+    submitButton.disabled = false;
+    submitButton.value = originalButtonValue;
   }
 });

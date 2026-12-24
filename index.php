@@ -235,7 +235,7 @@ $isAuthenticated = isset($_SESSION['user_id']);
                             <div class="moustaches">
                                 <img class="enTete" src="./logos/frise.png" alt="decoration">
                             </div>
-                            <form>
+                            <form novalidate>
                                 <h1>Contact</h1>
 
                                 <div class="telAndMail">
