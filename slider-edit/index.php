@@ -65,15 +65,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $pdo->beginTransaction();
-            $slideRows = $pdo->query('SELECT id, position FROM slider ORDER BY position FOR UPDATE')->fetchAll();
+            $slideRows = $pdo->query('SELECT id, image_path, position FROM slider ORDER BY position FOR UPDATE')->fetchAll();
             if (count($slideRows) <= 3) {
                 throw new RuntimeException('Le slider doit conserver au moins 3 images.');
             }
 
             $position = null;
+            $deletedImagePath = null;
             foreach ($slideRows as $slideRow) {
                 if ((int) $slideRow['id'] === $slideId) {
                     $position = (int) $slideRow['position'];
+                    $deletedImagePath = $slideRow['image_path'];
                     break;
                 }
             }
@@ -87,6 +89,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $statement->execute(['position' => $position]);
             $pdo->exec('UPDATE slider SET position = position - 1001 WHERE position > 1000');
             $pdo->commit();
+
+            if (!is_string($deletedImagePath) || $deletedImagePath === '') {
+                throw new RuntimeException('L’image a été supprimée de la base, mais son chemin de fichier est invalide.');
+            }
+
+            $statement = $pdo->prepare('SELECT 1 FROM slider WHERE image_path = :image_path LIMIT 1');
+            $statement->execute(['image_path' => $deletedImagePath]);
+            if ($statement->fetchColumn() !== false) {
+                throw new RuntimeException('L’image a été supprimée de la base, mais son fichier est encore utilisé par une autre image du slider.');
+            }
+
+            $relativeImagePath = preg_replace(
+                '#^(?:\./|/)+#',
+                '',
+                str_replace('\\', '/', $deletedImagePath)
+            );
+            if (strpos($relativeImagePath, 'images/slider/') !== 0) {
+                throw new RuntimeException('L’image a été supprimée de la base, mais son fichier n’est pas dans le dossier images/slider.');
+            }
+
+            $projectRoot = realpath(dirname(__DIR__));
+            $sliderDirectory = $projectRoot === false
+                ? false
+                : realpath($projectRoot . DIRECTORY_SEPARATOR . 'images' . DIRECTORY_SEPARATOR . 'slider');
+            if ($projectRoot === false || $sliderDirectory === false) {
+                throw new RuntimeException('Impossible de localiser le dossier des images du slider.');
+            }
+
+            $imagePath = $projectRoot . DIRECTORY_SEPARATOR
+                . str_replace('/', DIRECTORY_SEPARATOR, $relativeImagePath);
+            $resolvedImagePath = realpath($imagePath);
+            $sliderDirectoryPrefix = rtrim($sliderDirectory, '\\/') . DIRECTORY_SEPARATOR;
+            if (
+                $resolvedImagePath === false
+                || strpos($resolvedImagePath, $sliderDirectoryPrefix) !== 0
+                || !is_file($resolvedImagePath)
+            ) {
+                throw new RuntimeException('L’image a été supprimée de la base, mais son fichier est introuvable dans images/slider.');
+            }
+            if (!unlink($imagePath)) {
+                throw new RuntimeException('L’image a été supprimée de la base, mais son fichier n’a pas pu être supprimé.');
+            }
         } elseif ($action === 'move') {
             $slideId = filter_var($_POST['slide_id'] ?? null, FILTER_VALIDATE_INT, [
                 'options' => ['min_range' => 1],

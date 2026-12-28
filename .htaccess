@@ -1,6 +1,9 @@
 Options -Indexes
 DirectoryIndex index.php
 
+RewriteEngine On
+RewriteRule ^\.env - [F,L]
+
 <FilesMatch "^\.env">
     Require all denied
 </FilesMatch>

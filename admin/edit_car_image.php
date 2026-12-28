@@ -37,6 +37,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
+        $pdo->beginTransaction();
+        $statement = $pdo->prepare(
+            'SELECT image_path FROM images_voiture WHERE position = :position FOR UPDATE'
+        );
+        $statement->execute(['position' => $position]);
+        $image = $statement->fetch();
+        if ($image === false) {
+            throw new RuntimeException('L’image sélectionnée n’existe plus.');
+        }
+        $oldImagePath = $image['image_path'];
+
         $uploadedImage = storeUploadedImage($_FILES['image'] ?? [], 'images/images_voiture');
         $statement = $pdo->prepare(
             'UPDATE images_voiture SET image_path = :image_path WHERE position = :position'
@@ -50,14 +61,62 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             throw new RuntimeException('L’image sélectionnée n’existe plus.');
         }
 
+        $removeOldImage = false;
+        if (is_string($oldImagePath) && $oldImagePath !== $uploadedImage['database_path']) {
+            $statement = $pdo->prepare(
+                'SELECT 1 FROM images_voiture WHERE image_path = :image_path LIMIT 1'
+            );
+            $statement->execute(['image_path' => $oldImagePath]);
+            $removeOldImage = $statement->fetchColumn() === false;
+        }
+
+        $pdo->commit();
+        $uploadedImage = null;
+
+        if ($removeOldImage) {
+            $relativeImagePath = preg_replace(
+                '#^(?:\./|/)+#',
+                '',
+                str_replace('\\', '/', $oldImagePath)
+            );
+            if (strpos($relativeImagePath, 'images/images_voiture/') === 0) {
+                $projectRoot = realpath(dirname(__DIR__));
+                $imageDirectory = $projectRoot === false
+                    ? false
+                    : realpath($projectRoot . DIRECTORY_SEPARATOR . 'images' . DIRECTORY_SEPARATOR . 'images_voiture');
+                if ($projectRoot === false || $imageDirectory === false) {
+                    throw new RuntimeException('Impossible de localiser le dossier des images de la voiture.');
+                }
+
+                $oldImageFile = $projectRoot . DIRECTORY_SEPARATOR
+                    . str_replace('/', DIRECTORY_SEPARATOR, $relativeImagePath);
+                $resolvedOldImageFile = realpath($oldImageFile);
+                $imageDirectoryPrefix = rtrim($imageDirectory, '\\/') . DIRECTORY_SEPARATOR;
+                if (
+                    $resolvedOldImageFile !== false
+                    && strpos($resolvedOldImageFile, $imageDirectoryPrefix) === 0
+                    && is_file($resolvedOldImageFile)
+                    && !unlink($oldImageFile)
+                ) {
+                    throw new RuntimeException('La nouvelle image est enregistrée, mais l’ancienne n’a pas pu être supprimée.');
+                }
+            }
+        }
+
         header('Location: ../index.php');
         exit;
     } catch (RuntimeException $exception) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         if ($uploadedImage !== null && is_file($uploadedImage['absolute_path']) && !unlink($uploadedImage['absolute_path'])) {
             error_log('Unable to remove an unreferenced uploaded car image.');
         }
         $error = $exception->getMessage();
     } catch (PDOException $exception) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         if ($uploadedImage !== null && is_file($uploadedImage['absolute_path']) && !unlink($uploadedImage['absolute_path'])) {
             error_log('Unable to remove an unreferenced uploaded image.');
         }
